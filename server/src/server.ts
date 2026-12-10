@@ -1,12 +1,21 @@
 import { createApp } from './app.js';
-import { env } from './config/env.js';
+import { connectDatabase } from './shared/config/db.config.js';
+import { env } from './shared/config/env.js';
 
 const app = createApp();
 
-const server = app.listen(env.port, () => {
-  console.log(`Server running in ${env.nodeEnv} mode on port ${env.port}`);
-});
+const server = await startServer()
 
+
+// Function to start server including express, database etc
+async function startServer() {
+  await connectDatabase();
+  return app.listen(env.PORT, () => {
+    console.log(`Server running in ${env.NODE_ENV} mode on port ${env.PORT}`);
+  });
+}
+
+// Funtion to shutdown the server in case of SIGINT or SIGTERM signals
 const shutdown = (signal: string): void => {
   console.log(`${signal} received. Shutting down server...`);
   server.close((err) => {

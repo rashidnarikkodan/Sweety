@@ -1,29 +1,24 @@
-import cors from 'cors';
-import express, { type Express, type Request, type Response } from 'express';
-import { env } from './config/env.js';
+import express, { type Express } from 'express';
+import { configCors } from './shared/config/cors.config.js';
+import cookieParser from 'cookie-parser';
+import { errorHandler } from './presentation/middlewares/error-handler.middleware.js';
+import { notFoundHandler } from './presentation/middlewares/not-found.js';
+import routes from './presentation/routers'
 
-/**
- * Creates and configures the Express application instance.
- */
+// Function for create and configure the Express application instance.
 export const createApp = (): Express => {
   const app = express();
 
-  app.use(
-    cors({
-      origin: env.clientUrl,
-      credentials: true,
-    }),
-  );
+  app.use(configCors());
+  app.use(cookieParser())
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
 
-  app.get('/api/health', (_req: Request, res: Response) => {
-    res.status(200).json({ status: 'ok' });
-  });
+  //Routes
+  app.use('/api',routes)
 
-  app.use((_req: Request, res: Response) => {
-    res.status(404).json({ message: 'Route not found' });
-  });
+  app.use(notFoundHandler)
+  app.use(errorHandler)
 
   return app;
 };
