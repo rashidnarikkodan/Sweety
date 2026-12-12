@@ -5,6 +5,7 @@ import { errorHandler } from "./presentation/middlewares/error-handler.middlewar
 import { notFoundHandler } from "./presentation/middlewares/not-found";
 import apiRouter from "./presentation/routers";
 import { configCors } from "./shared/config/cors.config";
+import { configMorgan } from "./shared/config/morgan.config";
 
 /**
  * Creates and configures the Express application instance.
@@ -14,6 +15,7 @@ export const createApp = (): Express => {
 
   app.use(helmet());
   app.use(configCors());
+  app.use(configMorgan());
   app.use(cookieParser());
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
