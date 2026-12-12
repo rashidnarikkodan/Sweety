@@ -166,7 +166,9 @@ describe("AuthController", () => {
     });
 
     await controller.refresh(
-      { cookies: { [REFRESH_COOKIE_NAME]: "old-refresh-jwt" } } as unknown as Request,
+      {
+        cookies: { [REFRESH_COOKIE_NAME]: "old-refresh-jwt" },
+      } as unknown as Request,
       res,
       next as unknown as NextFunction,
     );
@@ -209,7 +211,9 @@ describe("AuthController", () => {
     } = createMocks(true);
 
     await controller.logout(
-      { cookies: { [REFRESH_COOKIE_NAME]: "refresh-jwt" } } as unknown as Request,
+      {
+        cookies: { [REFRESH_COOKIE_NAME]: "refresh-jwt" },
+      } as unknown as Request,
       res,
       next as unknown as NextFunction,
     );

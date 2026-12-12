@@ -14,13 +14,29 @@ import {
 describe("Domain error classes", () => {
   it.each([
     { ErrorClass: BadRequestError, status: 400, defaultMessage: "Bad Request" },
-    { ErrorClass: UnauthorizedError, status: 401, defaultMessage: "Unauthorized" },
+    {
+      ErrorClass: UnauthorizedError,
+      status: 401,
+      defaultMessage: "Unauthorized",
+    },
     { ErrorClass: ForbiddenError, status: 403, defaultMessage: "Forbidden" },
     { ErrorClass: NotFoundError, status: 404, defaultMessage: "Not Found" },
     { ErrorClass: ConflictError, status: 409, defaultMessage: "Conflict" },
-    { ErrorClass: ValidationError, status: 422, defaultMessage: "Unprocessable Entity" },
-    { ErrorClass: TooManyRequestsError, status: 429, defaultMessage: "Too Many Requests" },
-    { ErrorClass: InternalServerError, status: 500, defaultMessage: "Internal Server Error" },
+    {
+      ErrorClass: ValidationError,
+      status: 422,
+      defaultMessage: "Unprocessable Entity",
+    },
+    {
+      ErrorClass: TooManyRequestsError,
+      status: 429,
+      defaultMessage: "Too Many Requests",
+    },
+    {
+      ErrorClass: InternalServerError,
+      status: 500,
+      defaultMessage: "Internal Server Error",
+    },
   ])(
     "$ErrorClass.name extends AppError with status $status",
     ({ ErrorClass, status, defaultMessage }) => {

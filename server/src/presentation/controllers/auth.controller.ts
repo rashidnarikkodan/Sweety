@@ -37,12 +37,7 @@ export class AuthController {
     try {
       const result = await this.registerUserUseCase.execute(req.body);
       this.setAuthCookies(res, result.accessToken, result.refreshToken);
-      success(
-        res,
-        { user: result.user },
-        201,
-        "User registered successfully",
-      );
+      success(res, { user: result.user }, 201, "User registered successfully");
     } catch (error) {
       next(error);
     }
@@ -108,12 +103,7 @@ export class AuthController {
       }
 
       const user = await this.getCurrentUserUseCase.execute(userId);
-      success(
-        res,
-        { user },
-        200,
-        "Authenticated user retrieved successfully",
-      );
+      success(res, { user }, 200, "Authenticated user retrieved successfully");
     } catch (error) {
       next(error);
     }

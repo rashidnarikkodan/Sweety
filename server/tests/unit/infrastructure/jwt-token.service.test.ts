@@ -1,6 +1,9 @@
 import jwt from "jsonwebtoken";
 import { describe, expect, it } from "vitest";
-import { InternalServerError, UnauthorizedError } from "../../../src/domain/errors";
+import {
+  InternalServerError,
+  UnauthorizedError,
+} from "../../../src/domain/errors";
 import { JwtTokenService } from "../../../src/infrastructure/services/jwt-token.service";
 
 const ACCESS_SECRET = "test-access-secret";

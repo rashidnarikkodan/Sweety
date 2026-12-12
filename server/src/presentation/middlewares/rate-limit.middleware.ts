@@ -14,11 +14,7 @@ interface RateLimiterOptions {
 export function createAuthRateLimiter(
   options: RateLimiterOptions = {},
 ): RequestHandler {
-  const {
-    windowMs = 15 * 60 * 1000,
-    limit = 20,
-    skipInTest = true,
-  } = options;
+  const { windowMs = 15 * 60 * 1000, limit = 20, skipInTest = true } = options;
 
   return rateLimit({
     windowMs,

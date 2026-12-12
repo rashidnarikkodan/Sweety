@@ -85,7 +85,9 @@ describe("createAuthMiddleware", () => {
       cookies: { [ACCESS_COOKIE_NAME]: "bad-token" },
       headers: {},
     } as unknown as Request;
-    const authError = new UnauthorizedError("Invalid or expired authentication token");
+    const authError = new UnauthorizedError(
+      "Invalid or expired authentication token",
+    );
 
     vi.mocked(tokenService.verifyAccessToken).mockImplementation(() => {
       throw authError;

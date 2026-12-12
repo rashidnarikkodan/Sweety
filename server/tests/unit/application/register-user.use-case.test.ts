@@ -86,7 +86,9 @@ describe("RegisterUserUseCase", () => {
       password: "Password123!",
     });
 
-    expect(userRepository.findByEmail).toHaveBeenCalledWith("alice@example.com");
+    expect(userRepository.findByEmail).toHaveBeenCalledWith(
+      "alice@example.com",
+    );
     expect(passwordHasher.hash).toHaveBeenCalledWith("Password123!");
     expect(userRepository.create).toHaveBeenCalledWith({
       name: "Alice",
