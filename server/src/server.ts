@@ -1,31 +1,34 @@
-import { createApp } from './app.js';
-import { connectDatabase } from './shared/config/db.config.js';
-import { env } from './shared/config/env.js';
+import { createApp } from "./app";
+import { initDatabase } from "./infrastructure/database/init-database";
+import { connectDatabase, pool } from "./shared/config/db.config";
+import { env } from "./shared/config/env";
 
 const app = createApp();
 
-const server = await startServer()
+const server = await startServer();
 
-
-// Function to start server including express, database etc
+/**
+ * Connects to PostgreSQL, ensures tables exist, and starts the HTTP server.
+ */
 async function startServer() {
   await connectDatabase();
+  await initDatabase(pool);
   return app.listen(env.PORT, () => {
     console.log(`Server running in ${env.NODE_ENV} mode on port ${env.PORT}`);
   });
 }
 
-// Funtion to shutdown the server in case of SIGINT or SIGTERM signals
 const shutdown = (signal: string): void => {
   console.log(`${signal} received. Shutting down server...`);
-  server.close((err) => {
+  server.close(async (err) => {
     if (err) {
-      console.error('Error while closing server:', err);
+      console.error("Error while closing server:", err);
       process.exit(1);
     }
+    await pool.end();
     process.exit(0);
   });
 };
 
-process.on('SIGINT', () => shutdown('SIGINT'));
-process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));
