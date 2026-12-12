@@ -1,10 +1,12 @@
+import cookieParser from "cookie-parser";
+import express, { Router } from "express";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
-import { createApp } from "../../src/app";
 import { createAuthModule } from "../../src/container/auth.container";
 import { BcryptPasswordHasher } from "../../src/infrastructure/services/bcrypt-password-hasher.service";
 import { JwtTokenService } from "../../src/infrastructure/services/jwt-token.service";
-import { createApiRouter } from "../../src/presentation/routers";
+import { errorHandler } from "../../src/presentation/middlewares/error-handler.middleware";
+import { notFoundHandler } from "../../src/presentation/middlewares/not-found";
 import {
   ACCESS_COOKIE_NAME,
   REFRESH_COOKIE_NAME,
@@ -32,8 +34,15 @@ const createTestApp = () => {
     authRateLimiter: (_req, _res, next) => next(),
   });
 
-  const apiRouter = createApiRouter({ authRouter: authModule.authRouter });
-  const app = createApp({ apiRouter });
+  const apiRouter = Router();
+  apiRouter.use("/auth", authModule.authRouter);
+
+  const app = express();
+  app.use(cookieParser());
+  app.use(express.json());
+  app.use("/api", apiRouter);
+  app.use(notFoundHandler);
+  app.use(errorHandler);
 
   return { app, userRepository, refreshTokenRepository, tokenService };
 };

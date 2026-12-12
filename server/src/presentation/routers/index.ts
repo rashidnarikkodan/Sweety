@@ -1,21 +1,13 @@
 import { Router } from "express";
+import { createAuthModule } from "../../container/auth.container";
 import { success } from "../../shared/utils/success";
 
-export interface ApiRouterDependencies {
-    authRouter: Router;
-}
+const router = Router();
 
-/**
- * Creates the top-level /api router from injected feature routers.
- */
-export function createApiRouter({ authRouter }: ApiRouterDependencies): Router {
-    const router = Router();
+router.get("/health", (_req, res) => {
+  success(res, { status: "ok" }, 200, "Server is healthy");
+});
 
-    router.get("/health", (_req, res) => {
-        success(res, { status: "ok" }, 200, "Server is healthy");
-    });
+router.use("/auth", createAuthModule().authRouter);
 
-    router.use("/auth", authRouter);
-
-    return router;
-}
+export default router;
