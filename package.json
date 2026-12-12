@@ -1,0 +1,26 @@
+{
+  "name": "sweety",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sweety Blood Glucose Tracker monorepo scripts",
+  "packageManager": "pnpm@12.28.0",
+  "scripts": {
+    "dev": "concurrently -n server,client -c cyan,green \"pnpm --dir server dev\" \"pnpm --dir client dev\"",
+    "dev:server": "pnpm --dir server dev",
+    "dev:client": "pnpm --dir client dev",
+    "install:all": "pnpm --dir server install && pnpm --dir client install",
+    "build": "pnpm --dir server build && pnpm --dir client build",
+    "build:server": "pnpm --dir server build",
+    "build:client": "pnpm --dir client build",
+    "typecheck": "pnpm --dir server typecheck && pnpm --dir client typecheck",
+    "lint": "pnpm --dir server lint && pnpm --dir client lint",
+    "lint:fix": "pnpm --dir server lint:fix && pnpm --dir client lint:fix",
+    "format": "pnpm --dir server format && pnpm --dir client format",
+    "format:check": "pnpm --dir server format:check && pnpm --dir client format:check",
+    "test": "pnpm --dir server test",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
