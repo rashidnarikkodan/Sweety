@@ -1,7 +1,12 @@
 import { Router, type RequestHandler } from "express";
 import type { AuthController } from "../controllers/auth.controller";
 import { validateBody } from "../middlewares/validate.middleware";
-import { loginSchema, registerSchema } from "../validators/auth.validator";
+import {
+  loginSchema,
+  registerSchema,
+  resendOtpSchema,
+  verifyOtpSchema,
+} from "../validators/auth.validator";
 
 /**
  * Creates the authentication router with injected controller and middlewares.
@@ -18,6 +23,18 @@ export function createAuthRouter(
     authRateLimiter,
     validateBody(registerSchema),
     authController.register,
+  );
+  router.post(
+    "/verify-otp",
+    authRateLimiter,
+    validateBody(verifyOtpSchema),
+    authController.verifyOtp,
+  );
+  router.post(
+    "/resend-otp",
+    authRateLimiter,
+    validateBody(resendOtpSchema),
+    authController.resendOtp,
   );
   router.post(
     "/login",

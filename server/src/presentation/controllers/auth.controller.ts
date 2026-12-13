@@ -5,6 +5,8 @@ import type {
   ILogoutUserUseCase,
   IRefreshTokenUseCase,
   IRegisterUserUseCase,
+  IResendOtpUseCase,
+  IVerifyOtpUseCase,
 } from "../../application/interfaces/auth-use-cases.interface";
 import { UnauthorizedError } from "../../domain/errors";
 import {
@@ -22,6 +24,8 @@ import { success } from "../../shared/utils/success";
 export class AuthController {
   constructor(
     private readonly registerUserUseCase: IRegisterUserUseCase,
+    private readonly verifyOtpUseCase: IVerifyOtpUseCase,
+    private readonly resendOtpUseCase: IResendOtpUseCase,
     private readonly loginUserUseCase: ILoginUserUseCase,
     private readonly getCurrentUserUseCase: IGetCurrentUserUseCase,
     private readonly refreshTokenUseCase: IRefreshTokenUseCase,
@@ -36,8 +40,44 @@ export class AuthController {
   ): Promise<void> => {
     try {
       const result = await this.registerUserUseCase.execute(req.body);
+      success(
+        res,
+        result,
+        201,
+        "Registration successful. Please verify your email with the OTP sent to your inbox.",
+      );
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  verifyOtp = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      const result = await this.verifyOtpUseCase.execute(req.body);
       this.setAuthCookies(res, result.accessToken, result.refreshToken);
-      success(res, { user: result.user }, 201, "User registered successfully");
+      success(res, { user: result.user }, 200, "Email verified successfully");
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  resendOtp = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      await this.resendOtpUseCase.execute(req.body);
+      success(
+        res,
+        null,
+        200,
+        "If an unverified account exists, a new verification code has been sent.",
+      );
     } catch (error) {
       next(error);
     }

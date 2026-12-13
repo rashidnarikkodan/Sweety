@@ -11,6 +11,7 @@ interface UserRow {
   name: string;
   email: string;
   password_hash: string;
+  is_verified: boolean;
   created_at: Date;
   updated_at: Date;
 }
@@ -29,7 +30,7 @@ export class PgUserRepository implements IUserRepository {
 
   async findByEmail(email: string): Promise<User | null> {
     const query = `
-      SELECT id, name, email, password_hash, created_at, updated_at
+      SELECT id, name, email, password_hash, is_verified, created_at, updated_at
       FROM users
       WHERE LOWER(email) = LOWER($1)
       LIMIT 1
@@ -41,7 +42,7 @@ export class PgUserRepository implements IUserRepository {
 
   async findById(id: string): Promise<User | null> {
     const query = `
-      SELECT id, name, email, password_hash, created_at, updated_at
+      SELECT id, name, email, password_hash, is_verified, created_at, updated_at
       FROM users
       WHERE id = $1
       LIMIT 1
@@ -53,9 +54,9 @@ export class PgUserRepository implements IUserRepository {
 
   async create(data: CreateUserInput): Promise<User> {
     const query = `
-      INSERT INTO users (name, email, password_hash)
-      VALUES ($1, $2, $3)
-      RETURNING id, name, email, password_hash, created_at, updated_at
+      INSERT INTO users (name, email, password_hash, is_verified)
+      VALUES ($1, $2, $3, $4)
+      RETURNING id, name, email, password_hash, is_verified, created_at, updated_at
     `;
 
     try {
@@ -63,6 +64,7 @@ export class PgUserRepository implements IUserRepository {
         data.name,
         data.email,
         data.password,
+        data.isVerified ?? false,
       ]);
       return this.toEntity(result.rows[0]);
     } catch (error) {
@@ -73,12 +75,25 @@ export class PgUserRepository implements IUserRepository {
     }
   }
 
+  async markEmailVerified(id: string): Promise<User | null> {
+    const query = `
+      UPDATE users
+      SET is_verified = TRUE, updated_at = NOW()
+      WHERE id = $1
+      RETURNING id, name, email, password_hash, is_verified, created_at, updated_at
+    `;
+    const result = await this.db.query<UserRow>(query, [id]);
+    const row = result.rows[0];
+    return row ? this.toEntity(row) : null;
+  }
+
   private toEntity(row: UserRow): User {
     return new User({
       id: row.id,
       name: row.name,
       email: row.email,
       password: row.password_hash,
+      isVerified: row.is_verified,
       createdAt: new Date(row.created_at),
       updatedAt: new Date(row.updated_at),
     });
