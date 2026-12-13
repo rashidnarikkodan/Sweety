@@ -25,6 +25,7 @@ export const env = {
   JWT_REFRESH_EXPIRES_IN: (process.env.JWT_REFRESH_EXPIRES_IN ??
     "7d") as SignOptions["expiresIn"],
   CLIENT_URL: process.env.CLIENT_URL ?? "http://localhost:5173",
+  APP_TIMEZONE: process.env.APP_TIMEZONE ?? "UTC",
   SMTP_HOST: process.env.SMTP_HOST ?? "",
   SMTP_PORT: parsePositiveInt(process.env.SMTP_PORT, 587),
   SMTP_SECURE: process.env.SMTP_SECURE === "true",
