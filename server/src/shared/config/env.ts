@@ -30,6 +30,10 @@ export const env = {
   SMTP_SECURE: process.env.SMTP_SECURE === "true",
   SMTP_USER: process.env.SMTP_USER ?? "",
   SMTP_PASS: process.env.SMTP_PASS ?? "",
-  SMTP_FROM: process.env.SMTP_FROM ?? "Sweety <no-reply@sweety.local>",
+  SMTP_FROM:
+    process.env.SMTP_FROM ??
+    (process.env.SMTP_USER
+      ? `Sweety <${process.env.SMTP_USER}>`
+      : "Sweety <no-reply@sweety.local>"),
   OTP_EXPIRES_MINUTES: parsePositiveInt(process.env.OTP_EXPIRES_MINUTES, 10),
 } as const;

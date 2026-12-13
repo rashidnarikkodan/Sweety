@@ -19,8 +19,15 @@ export interface SmtpConfig {
  */
 export class NodemailerEmailService implements IEmailService {
   private readonly transporter: Transporter | null;
+  private readonly fromAddress: string;
 
   constructor(private readonly config: SmtpConfig) {
+    const normalizedPass = config.pass.replace(/\s+/g, "");
+    this.fromAddress =
+      config.user && (!config.from || config.from.includes(".local"))
+        ? `Sweety <${config.user}>`
+        : config.from;
+
     this.transporter = config.host
       ? nodemailer.createTransport({
           host: config.host,
@@ -29,7 +36,7 @@ export class NodemailerEmailService implements IEmailService {
           auth: config.user
             ? {
                 user: config.user,
-                pass: config.pass,
+                pass: normalizedPass,
               }
             : undefined,
         })
@@ -52,7 +59,7 @@ export class NodemailerEmailService implements IEmailService {
     }
 
     await this.transporter.sendMail({
-      from: this.config.from,
+      from: this.fromAddress,
       to,
       subject: "Verify your Sweety account",
       text: `Hi ${name},\n\nYour Sweety verification code is: ${otp}\n\nThis code expires in ${expiresInMinutes} minutes.\n`,

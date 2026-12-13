@@ -196,14 +196,18 @@ describe("Auth API integration tests", () => {
     expect(sentOtps.get("grace@example.com")).toBeTruthy();
   });
 
-  it("blocks login for unverified users with 403 until OTP verification", async () => {
-    const { app, sentOtps } = createTestApp();
+  it("blocks login for unverified users with 403, sends fresh OTP, and allows verification", async () => {
+    const { app, userRepository, otpRepository, sentOtps } = createTestApp();
 
     await request(app).post("/api/auth/register").send({
       name: "Henry",
       email: "henry@example.com",
       password: "Password123!",
     });
+
+    const user = await userRepository.findByEmail("henry@example.com");
+    await otpRepository.invalidateAllForUser(user!.id);
+    sentOtps.delete("henry@example.com");
 
     const unverifiedLogin = await request(app).post("/api/auth/login").send({
       email: "henry@example.com",
@@ -212,11 +216,14 @@ describe("Auth API integration tests", () => {
     expect(unverifiedLogin.status).toBe(403);
     expect(unverifiedLogin.body.success).toBe(false);
 
-    const otp = sentOtps.get("henry@example.com");
-    await request(app).post("/api/auth/verify-otp").send({
+    const freshOtp = sentOtps.get("henry@example.com");
+    expect(freshOtp).toMatch(/^\d{6}$/);
+
+    const verifyRes = await request(app).post("/api/auth/verify-otp").send({
       email: "henry@example.com",
-      otp,
+      otp: freshOtp,
     });
+    expect(verifyRes.status).toBe(200);
 
     const verifiedLogin = await request(app).post("/api/auth/login").send({
       email: "henry@example.com",

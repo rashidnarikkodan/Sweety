@@ -100,6 +100,11 @@ export function createAuthModule(options: AuthModuleOptions = {}) {
     refreshTokenRepository,
     passwordHasher,
     tokenService,
+    otpRepository,
+    otpService,
+    emailService,
+    env.OTP_EXPIRES_MINUTES,
+    options.otpCooldownMs,
   );
   const getCurrentUserUseCase = new GetCurrentUserUseCase(userRepository);
   const refreshTokenUseCase = new RefreshTokenUseCase(
