@@ -23,3 +23,19 @@ CREATE TABLE IF NOT EXISTS refresh_tokens (
 );
 
 CREATE INDEX IF NOT EXISTS idx_refresh_tokens_user_id ON refresh_tokens(user_id);
+
+CREATE TABLE IF NOT EXISTS glucose_readings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  reading_date DATE NOT NULL,
+  time_slot VARCHAR(32) NOT NULL CHECK (
+    time_slot IN ('morning_fasting', 'after_breakfast', 'after_lunch', 'after_dinner')
+  ),
+  glucose_value INTEGER NOT NULL CHECK (glucose_value BETWEEN 40 AND 600),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT uq_user_date_slot UNIQUE (user_id, reading_date, time_slot)
+);
+
+CREATE INDEX IF NOT EXISTS idx_glucose_readings_user_date
+  ON glucose_readings(user_id, reading_date DESC);
