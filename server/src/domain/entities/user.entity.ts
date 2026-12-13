@@ -3,6 +3,7 @@ export interface UserProps {
   name: string;
   email: string;
   password: string;
+  isVerified?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -26,6 +27,10 @@ export class User {
     return this.props.password;
   }
 
+  get isVerified(): boolean {
+    return this.props.isVerified ?? false;
+  }
+
   get createdAt(): Date {
     return this.props.createdAt;
   }
@@ -44,11 +49,17 @@ export class User {
     this.props.updatedAt = new Date();
   }
 
+  verifyEmail(): void {
+    this.props.isVerified = true;
+    this.props.updatedAt = new Date();
+  }
+
   toJSON() {
     return {
       id: this.id,
       name: this.name,
       email: this.email,
+      isVerified: this.isVerified,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
     };
