@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
+import axios from "axios";
 import { AlertCircle, Lock, Mail } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { extractApiErrorMessage } from "../../../shared/api/api-error";
@@ -10,9 +11,13 @@ import { signInSchema, type SignInFormValues } from "../utils/auth.schemas";
 
 interface SignInFormProps {
   onSwitchToSignUp: () => void;
+  onVerificationRequired: (email: string, notice?: string) => void;
 }
 
-export function SignInForm({ onSwitchToSignUp }: SignInFormProps) {
+export function SignInForm({
+  onSwitchToSignUp,
+  onVerificationRequired,
+}: SignInFormProps) {
   const { signIn } = useAuth();
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -33,6 +38,14 @@ export function SignInForm({ onSwitchToSignUp }: SignInFormProps) {
     try {
       await signIn(values);
     } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 403) {
+        onVerificationRequired(
+          values.email.trim().toLowerCase(),
+          "Your email is not verified yet. Enter your code or request a new one.",
+        );
+        return;
+      }
+
       setServerError(
         extractApiErrorMessage(error, "Unable to sign in. Please try again."),
       );

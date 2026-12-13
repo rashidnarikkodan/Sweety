@@ -33,5 +33,13 @@ export const signUpSchema = z
     path: ["confirmPassword"],
   });
 
+export const otpSchema = z.object({
+  otp: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Please enter the 6-digit verification code"),
+});
+
 export type SignInFormValues = z.infer<typeof signInSchema>;
 export type SignUpFormValues = z.infer<typeof signUpSchema>;
+export type OtpFormValues = z.infer<typeof otpSchema>;

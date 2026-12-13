@@ -7,15 +7,19 @@ import {
 } from "react";
 import {
   getCurrentUser,
+  resendOtpCode,
   signInUser,
   signOutUser,
   signUpUser,
+  verifyOtpCode,
 } from "../../features/auth/api/auth.api";
 import { AuthContext } from "../../features/auth/hooks/auth-context";
 import type {
   AuthUser,
+  ResendOtpPayload,
   SignInPayload,
   SignUpPayload,
+  VerifyOtpPayload,
 } from "../../features/auth/types/auth.types";
 
 interface AuthProviderProps {
@@ -71,9 +75,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, []);
 
   const signUp = useCallback(async (payload: SignUpPayload) => {
-    const registeredUser = await signUpUser(payload);
-    setUser(registeredUser);
-    return registeredUser;
+    return signUpUser(payload);
+  }, []);
+
+  const verifyOtp = useCallback(async (payload: VerifyOtpPayload) => {
+    const verifiedUser = await verifyOtpCode(payload);
+    setUser(verifiedUser);
+    return verifiedUser;
+  }, []);
+
+  const resendOtp = useCallback(async (payload: ResendOtpPayload) => {
+    await resendOtpCode(payload);
   }, []);
 
   const signOut = useCallback(async () => {
@@ -91,10 +103,21 @@ export function AuthProvider({ children }: AuthProviderProps) {
       isLoading,
       signIn,
       signUp,
+      verifyOtp,
+      resendOtp,
       signOut,
       refreshUser,
     }),
-    [user, isLoading, signIn, signUp, signOut, refreshUser],
+    [
+      user,
+      isLoading,
+      signIn,
+      signUp,
+      verifyOtp,
+      resendOtp,
+      signOut,
+      refreshUser,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

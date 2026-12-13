@@ -10,9 +10,13 @@ import { signUpSchema, type SignUpFormValues } from "../utils/auth.schemas";
 
 interface SignUpFormProps {
   onSwitchToSignIn: () => void;
+  onVerificationRequired: (email: string) => void;
 }
 
-export function SignUpForm({ onSwitchToSignIn }: SignUpFormProps) {
+export function SignUpForm({
+  onSwitchToSignIn,
+  onVerificationRequired,
+}: SignUpFormProps) {
   const { signUp } = useAuth();
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -33,11 +37,14 @@ export function SignUpForm({ onSwitchToSignIn }: SignUpFormProps) {
   const onSubmit = async (values: SignUpFormValues) => {
     setServerError(null);
     try {
-      await signUp({
+      const result = await signUp({
         name: values.name,
         email: values.email,
         password: values.password,
       });
+      if (result.requiresVerification) {
+        onVerificationRequired(result.user.email);
+      }
     } catch (error) {
       setServerError(
         extractApiErrorMessage(
