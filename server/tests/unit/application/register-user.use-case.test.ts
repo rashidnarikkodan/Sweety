@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
+import type { IEmailService } from "../../../src/application/interfaces/email-service.interface";
+import type { IOtpService } from "../../../src/application/interfaces/otp-service.interface";
 import type { IPasswordHasher } from "../../../src/application/interfaces/password-hasher.interface";
-import type { ITokenService } from "../../../src/application/interfaces/token-service.interface";
 import { RegisterUserUseCase } from "../../../src/application/use-cases/auth/register-user.use-case";
 import { User } from "../../../src/domain/entities/user.entity";
 import { BadRequestError, ConflictError } from "../../../src/domain/errors";
-import type { IRefreshTokenRepository } from "../../../src/domain/interfaces/refresh-token-repository.interface";
+import type { IOtpRepository } from "../../../src/domain/interfaces/otp-repository.interface";
 import type { IUserRepository } from "../../../src/domain/interfaces/user-repository.interface";
 
 const createMocks = () => {
@@ -12,13 +13,15 @@ const createMocks = () => {
     findByEmail: vi.fn(),
     findById: vi.fn(),
     create: vi.fn(),
+    markEmailVerified: vi.fn(),
   };
 
-  const refreshTokenRepository: IRefreshTokenRepository = {
+  const otpRepository: IOtpRepository = {
     create: vi.fn(),
-    findByTokenHash: vi.fn(),
-    revokeByTokenHash: vi.fn(),
-    revokeAllForUser: vi.fn(),
+    findLatestActiveByUserId: vi.fn(),
+    incrementAttempts: vi.fn(),
+    markConsumed: vi.fn(),
+    invalidateAllForUser: vi.fn(),
   };
 
   const passwordHasher: IPasswordHasher = {
@@ -26,46 +29,52 @@ const createMocks = () => {
     compare: vi.fn(),
   };
 
-  const tokenService: ITokenService = {
-    signAccessToken: vi.fn(),
-    verifyAccessToken: vi.fn(),
-    signRefreshToken: vi.fn(),
-    verifyRefreshToken: vi.fn(),
-    hashToken: vi.fn(),
+  const otpService: IOtpService = {
+    generateOtp: vi.fn(),
+    hashOtp: vi.fn(),
+    verifyOtpHash: vi.fn(),
+  };
+
+  const emailService: IEmailService = {
+    sendOtpEmail: vi.fn(),
   };
 
   const useCase = new RegisterUserUseCase(
     userRepository,
-    refreshTokenRepository,
+    otpRepository,
     passwordHasher,
-    tokenService,
+    otpService,
+    emailService,
+    10,
   );
 
   return {
     useCase,
     userRepository,
-    refreshTokenRepository,
+    otpRepository,
     passwordHasher,
-    tokenService,
+    otpService,
+    emailService,
   };
 };
 
 describe("RegisterUserUseCase", () => {
-  it("registers a user, stores hashed refresh token, and returns token pair", async () => {
+  it("registers an unverified user, hashes password, and sends OTP email", async () => {
     const {
       useCase,
       userRepository,
-      refreshTokenRepository,
+      otpRepository,
       passwordHasher,
-      tokenService,
+      otpService,
+      emailService,
     } = createMocks();
     const now = new Date();
-    const expiresAt = new Date("2026-01-08T00:00:00.000Z");
     const createdUser = new User({
       id: "user-1",
       name: "Alice",
       email: "alice@example.com",
       password: "hashed-password",
+      isVerified: false,
       createdAt: now,
       updatedAt: now,
     });
@@ -73,12 +82,8 @@ describe("RegisterUserUseCase", () => {
     vi.mocked(userRepository.findByEmail).mockResolvedValue(null);
     vi.mocked(passwordHasher.hash).mockResolvedValue("hashed-password");
     vi.mocked(userRepository.create).mockResolvedValue(createdUser);
-    vi.mocked(tokenService.signAccessToken).mockReturnValue("access-jwt");
-    vi.mocked(tokenService.signRefreshToken).mockReturnValue({
-      token: "refresh-jwt",
-      expiresAt,
-    });
-    vi.mocked(tokenService.hashToken).mockReturnValue("refresh-hash");
+    vi.mocked(otpService.generateOtp).mockReturnValue("123456");
+    vi.mocked(otpService.hashOtp).mockReturnValue("otp-hash");
 
     const result = await useCase.execute({
       name: "  Alice  ",
@@ -94,16 +99,23 @@ describe("RegisterUserUseCase", () => {
       name: "Alice",
       email: "alice@example.com",
       password: "hashed-password",
+      isVerified: false,
     });
-    expect(refreshTokenRepository.create).toHaveBeenCalledWith({
+    expect(otpRepository.invalidateAllForUser).toHaveBeenCalledWith("user-1");
+    expect(otpRepository.create).toHaveBeenCalledWith({
       userId: "user-1",
-      tokenHash: "refresh-hash",
-      expiresAt,
+      otpHash: "otp-hash",
+      expiresAt: expect.any(Date),
+    });
+    expect(emailService.sendOtpEmail).toHaveBeenCalledWith({
+      to: "alice@example.com",
+      name: "Alice",
+      otp: "123456",
+      expiresInMinutes: 10,
     });
     expect(result).toEqual({
       user: createdUser.toJSON(),
-      accessToken: "access-jwt",
-      refreshToken: "refresh-jwt",
+      requiresVerification: true,
     });
     expect("password" in result.user).toBe(false);
   });
@@ -138,9 +150,9 @@ describe("RegisterUserUseCase", () => {
     const {
       useCase,
       userRepository,
-      refreshTokenRepository,
       passwordHasher,
-      tokenService,
+      otpRepository,
+      emailService,
     } = createMocks();
     const now = new Date();
     const existing = new User({
@@ -148,6 +160,7 @@ describe("RegisterUserUseCase", () => {
       name: "Alice",
       email: "alice@example.com",
       password: "hashed-password",
+      isVerified: true,
       createdAt: now,
       updatedAt: now,
     });
@@ -163,7 +176,7 @@ describe("RegisterUserUseCase", () => {
     ).rejects.toThrow(ConflictError);
     expect(passwordHasher.hash).not.toHaveBeenCalled();
     expect(userRepository.create).not.toHaveBeenCalled();
-    expect(refreshTokenRepository.create).not.toHaveBeenCalled();
-    expect(tokenService.signAccessToken).not.toHaveBeenCalled();
+    expect(otpRepository.create).not.toHaveBeenCalled();
+    expect(emailService.sendOtpEmail).not.toHaveBeenCalled();
   });
 });

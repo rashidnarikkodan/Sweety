@@ -9,6 +9,7 @@ const createMocks = () => {
     findByEmail: vi.fn(),
     findById: vi.fn(),
     create: vi.fn(),
+    markEmailVerified: vi.fn(),
   };
 
   const useCase = new GetCurrentUserUseCase(userRepository);

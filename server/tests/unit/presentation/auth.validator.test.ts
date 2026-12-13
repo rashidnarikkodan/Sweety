@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   loginSchema,
   registerSchema,
+  resendOtpSchema,
+  verifyOtpSchema,
 } from "../../../src/presentation/validators/auth.validator";
 
 describe("Auth Zod validators", () => {
@@ -80,6 +82,42 @@ describe("Auth Zod validators", () => {
           password: "",
         }).success,
       ).toBe(false);
+    });
+  });
+
+  describe("verifyOtpSchema and resendOtpSchema", () => {
+    it("validates 6-digit OTP and email", () => {
+      const valid = verifyOtpSchema.safeParse({
+        email: "  alice@example.com  ",
+        otp: " 123456 ",
+      });
+      expect(valid.success).toBe(true);
+      if (valid.success) {
+        expect(valid.data).toEqual({
+          email: "alice@example.com",
+          otp: "123456",
+        });
+      }
+
+      expect(
+        verifyOtpSchema.safeParse({
+          email: "alice@example.com",
+          otp: "12345",
+        }).success,
+      ).toBe(false);
+
+      expect(
+        verifyOtpSchema.safeParse({
+          email: "alice@example.com",
+          otp: "abcdef",
+        }).success,
+      ).toBe(false);
+
+      expect(
+        resendOtpSchema.safeParse({
+          email: "alice@example.com",
+        }).success,
+      ).toBe(true);
     });
   });
 });

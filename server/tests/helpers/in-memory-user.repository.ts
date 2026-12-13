@@ -38,11 +38,22 @@ export class InMemoryUserRepository implements IUserRepository {
       name: data.name,
       email: data.email,
       password: data.password,
+      isVerified: data.isVerified ?? false,
       createdAt: now,
       updatedAt: now,
     });
 
     this.users.set(user.id, user);
+    return user;
+  }
+
+  async markEmailVerified(id: string): Promise<User | null> {
+    const user = this.users.get(id);
+    if (!user) {
+      return null;
+    }
+
+    user.verifyEmail();
     return user;
   }
 }

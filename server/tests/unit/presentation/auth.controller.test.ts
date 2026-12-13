@@ -6,6 +6,8 @@ import type {
   ILogoutUserUseCase,
   IRefreshTokenUseCase,
   IRegisterUserUseCase,
+  IResendOtpUseCase,
+  IVerifyOtpUseCase,
 } from "../../../src/application/interfaces/auth-use-cases.interface";
 import { ConflictError, UnauthorizedError } from "../../../src/domain/errors";
 import { AuthController } from "../../../src/presentation/controllers/auth.controller";
@@ -19,6 +21,8 @@ import {
 
 const createMocks = (isProduction = false) => {
   const registerUseCase: IRegisterUserUseCase = { execute: vi.fn() };
+  const verifyOtpUseCase: IVerifyOtpUseCase = { execute: vi.fn() };
+  const resendOtpUseCase: IResendOtpUseCase = { execute: vi.fn() };
   const loginUseCase: ILoginUserUseCase = { execute: vi.fn() };
   const getCurrentUserUseCase: IGetCurrentUserUseCase = { execute: vi.fn() };
   const refreshTokenUseCase: IRefreshTokenUseCase = { execute: vi.fn() };
@@ -26,6 +30,8 @@ const createMocks = (isProduction = false) => {
 
   const controller = new AuthController(
     registerUseCase,
+    verifyOtpUseCase,
+    resendOtpUseCase,
     loginUseCase,
     getCurrentUserUseCase,
     refreshTokenUseCase,
@@ -43,6 +49,8 @@ const createMocks = (isProduction = false) => {
   return {
     controller,
     registerUseCase,
+    verifyOtpUseCase,
+    resendOtpUseCase,
     loginUseCase,
     getCurrentUserUseCase,
     refreshTokenUseCase,
@@ -57,15 +65,21 @@ const createMocks = (isProduction = false) => {
 };
 
 describe("AuthController", () => {
-  const sampleUser = {
+  const unverifiedUser = {
     id: "user-1",
     name: "Alice",
     email: "alice@example.com",
+    isVerified: false,
     createdAt: new Date("2026-01-01T00:00:00.000Z"),
     updatedAt: new Date("2026-01-01T00:00:00.000Z"),
   };
 
-  it("register sets access and refresh HTTP-only cookies and returns 201", async () => {
+  const verifiedUser = {
+    ...unverifiedUser,
+    isVerified: true,
+  };
+
+  it("register returns 201 with requiresVerification without setting cookies", async () => {
     const { controller, registerUseCase, res, status, json, cookie, next } =
       createMocks(true);
     const req = {
@@ -77,12 +91,37 @@ describe("AuthController", () => {
     } as Request;
 
     vi.mocked(registerUseCase.execute).mockResolvedValue({
-      user: sampleUser,
+      user: unverifiedUser,
+      requiresVerification: true,
+    });
+
+    await controller.register(req, res, next as unknown as NextFunction);
+
+    expect(cookie).not.toHaveBeenCalled();
+    expect(status).toHaveBeenCalledWith(201);
+    expect(json).toHaveBeenCalledWith({
+      success: true,
+      data: { user: unverifiedUser, requiresVerification: true },
+      message:
+        "Registration successful. Please verify your email with the OTP sent to your inbox.",
+    });
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it("verifyOtp sets HTTP-only cookies and returns 200 with verified user", async () => {
+    const { controller, verifyOtpUseCase, res, status, json, cookie, next } =
+      createMocks(true);
+    const req = {
+      body: { email: "alice@example.com", otp: "123456" },
+    } as Request;
+
+    vi.mocked(verifyOtpUseCase.execute).mockResolvedValue({
+      user: verifiedUser,
       accessToken: "access-jwt",
       refreshToken: "refresh-jwt",
     });
 
-    await controller.register(req, res, next as unknown as NextFunction);
+    await controller.verifyOtp(req, res, next as unknown as NextFunction);
 
     expect(cookie).toHaveBeenCalledWith(ACCESS_COOKIE_NAME, "access-jwt", {
       httpOnly: true,
@@ -98,13 +137,31 @@ describe("AuthController", () => {
       path: REFRESH_COOKIE_PATH,
       maxAge: REFRESH_COOKIE_MAX_AGE_MS,
     });
-    expect(status).toHaveBeenCalledWith(201);
+    expect(status).toHaveBeenCalledWith(200);
     expect(json).toHaveBeenCalledWith({
       success: true,
-      data: { user: sampleUser },
-      message: "User registered successfully",
+      data: { user: verifiedUser },
+      message: "Email verified successfully",
     });
-    expect(next).not.toHaveBeenCalled();
+  });
+
+  it("resendOtp invokes ResendOtpUseCase and returns 200", async () => {
+    const { controller, resendOtpUseCase, res, status, json, next } =
+      createMocks();
+    const req = { body: { email: "alice@example.com" } } as Request;
+
+    await controller.resendOtp(req, res, next as unknown as NextFunction);
+
+    expect(resendOtpUseCase.execute).toHaveBeenCalledWith({
+      email: "alice@example.com",
+    });
+    expect(status).toHaveBeenCalledWith(200);
+    expect(json).toHaveBeenCalledWith({
+      success: true,
+      data: null,
+      message:
+        "If an unverified account exists, a new verification code has been sent.",
+    });
   });
 
   it("register forwards use-case errors to next()", async () => {
@@ -127,7 +184,7 @@ describe("AuthController", () => {
     } as Request;
 
     vi.mocked(loginUseCase.execute).mockResolvedValue({
-      user: sampleUser,
+      user: verifiedUser,
       accessToken: "access-jwt",
       refreshToken: "refresh-jwt",
     });
@@ -151,7 +208,7 @@ describe("AuthController", () => {
     expect(status).toHaveBeenCalledWith(200);
     expect(json).toHaveBeenCalledWith({
       success: true,
-      data: { user: sampleUser },
+      data: { user: verifiedUser },
       message: "Login successful",
     });
   });
@@ -243,7 +300,7 @@ describe("AuthController", () => {
     const { controller, getCurrentUserUseCase, res, status, json, next } =
       createMocks();
 
-    vi.mocked(getCurrentUserUseCase.execute).mockResolvedValue(sampleUser);
+    vi.mocked(getCurrentUserUseCase.execute).mockResolvedValue(verifiedUser);
     await controller.me(
       { user: { userId: "user-1", email: "alice@example.com" } } as Request,
       res,
@@ -254,7 +311,7 @@ describe("AuthController", () => {
     expect(status).toHaveBeenCalledWith(200);
     expect(json).toHaveBeenCalledWith({
       success: true,
-      data: { user: sampleUser },
+      data: { user: verifiedUser },
       message: "Authenticated user retrieved successfully",
     });
 

@@ -3,7 +3,11 @@ import type { IPasswordHasher } from "../../../src/application/interfaces/passwo
 import type { ITokenService } from "../../../src/application/interfaces/token-service.interface";
 import { LoginUserUseCase } from "../../../src/application/use-cases/auth/login-user.use-case";
 import { User } from "../../../src/domain/entities/user.entity";
-import { BadRequestError, UnauthorizedError } from "../../../src/domain/errors";
+import {
+  BadRequestError,
+  ForbiddenError,
+  UnauthorizedError,
+} from "../../../src/domain/errors";
 import type { IRefreshTokenRepository } from "../../../src/domain/interfaces/refresh-token-repository.interface";
 import type { IUserRepository } from "../../../src/domain/interfaces/user-repository.interface";
 
@@ -12,6 +16,7 @@ const createMocks = () => {
     findByEmail: vi.fn(),
     findById: vi.fn(),
     create: vi.fn(),
+    markEmailVerified: vi.fn(),
   };
 
   const refreshTokenRepository: IRefreshTokenRepository = {
@@ -51,7 +56,7 @@ const createMocks = () => {
 };
 
 describe("LoginUserUseCase", () => {
-  it("authenticates valid credentials, persists refresh token, and returns token pair", async () => {
+  it("authenticates verified user with valid credentials and returns token pair", async () => {
     const {
       useCase,
       userRepository,
@@ -66,6 +71,7 @@ describe("LoginUserUseCase", () => {
       name: "Bob",
       email: "bob@example.com",
       password: "hashed-password",
+      isVerified: true,
       createdAt: now,
       updatedAt: now,
     });
@@ -143,6 +149,7 @@ describe("LoginUserUseCase", () => {
       name: "Bob",
       email: "bob@example.com",
       password: "hashed-password",
+      isVerified: true,
       createdAt: now,
       updatedAt: now,
     });
@@ -156,6 +163,38 @@ describe("LoginUserUseCase", () => {
         password: "WrongPassword",
       }),
     ).rejects.toThrow(UnauthorizedError);
+    expect(refreshTokenRepository.create).not.toHaveBeenCalled();
+    expect(tokenService.signAccessToken).not.toHaveBeenCalled();
+  });
+
+  it("throws ForbiddenError when user email is not verified", async () => {
+    const {
+      useCase,
+      userRepository,
+      refreshTokenRepository,
+      passwordHasher,
+      tokenService,
+    } = createMocks();
+    const now = new Date();
+    const unverifiedUser = new User({
+      id: "user-1",
+      name: "Bob",
+      email: "bob@example.com",
+      password: "hashed-password",
+      isVerified: false,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    vi.mocked(userRepository.findByEmail).mockResolvedValue(unverifiedUser);
+    vi.mocked(passwordHasher.compare).mockResolvedValue(true);
+
+    await expect(
+      useCase.execute({
+        email: "bob@example.com",
+        password: "Password123!",
+      }),
+    ).rejects.toThrow(ForbiddenError);
     expect(refreshTokenRepository.create).not.toHaveBeenCalled();
     expect(tokenService.signAccessToken).not.toHaveBeenCalled();
   });

@@ -16,6 +16,7 @@ describe("PgUserRepository", () => {
     name: "Alice",
     email: "alice@example.com",
     password_hash: "hashed-pw",
+    is_verified: false,
     created_at: new Date("2026-01-01T00:00:00.000Z"),
     updated_at: new Date("2026-01-02T00:00:00.000Z"),
   };
@@ -33,7 +34,7 @@ describe("PgUserRepository", () => {
     );
     expect(found).toBeInstanceOf(User);
     expect(found?.id).toBe("uuid-1");
-    expect(found?.password).toBe("hashed-pw");
+    expect(found?.isVerified).toBe(false);
 
     query.mockResolvedValueOnce({ rows: [] });
     const missing = await repo.findByEmail("missing@example.com");
@@ -70,16 +71,33 @@ describe("PgUserRepository", () => {
 
     expect(query).toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO users"),
-      ["Alice", "alice@example.com", "hashed-pw"],
+      ["Alice", "alice@example.com", "hashed-pw", false],
     );
     expect(created).toBeInstanceOf(User);
     expect(created.toJSON()).toEqual({
       id: "uuid-1",
       name: "Alice",
       email: "alice@example.com",
+      isVerified: false,
       createdAt: new Date("2026-01-01T00:00:00.000Z"),
       updatedAt: new Date("2026-01-02T00:00:00.000Z"),
     });
+  });
+
+  it("markEmailVerified updates is_verified to true", async () => {
+    const { pool, query } = createMockPool();
+    const repo = new PgUserRepository(pool);
+
+    query.mockResolvedValueOnce({
+      rows: [{ ...sampleRow, is_verified: true }],
+    });
+    const verified = await repo.markEmailVerified("uuid-1");
+
+    expect(query).toHaveBeenCalledWith(
+      expect.stringContaining("SET is_verified = TRUE"),
+      ["uuid-1"],
+    );
+    expect(verified?.isVerified).toBe(true);
   });
 
   it("maps PostgreSQL unique constraint violation (23505) to ConflictError", async () => {
