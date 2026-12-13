@@ -1,25 +1,28 @@
 import { BadRequestError, ConflictError } from "../../../domain/errors";
-import type { IRefreshTokenRepository } from "../../../domain/interfaces/refresh-token-repository.interface";
+import type { IOtpRepository } from "../../../domain/interfaces/otp-repository.interface";
 import type { IUserRepository } from "../../../domain/interfaces/user-repository.interface";
 import { Email } from "../../../domain/value-objects/email.vo";
-import type { AuthResultDTO, RegisterUserDTO } from "../../dtos/auth.dto";
+import type { RegisterResultDTO, RegisterUserDTO } from "../../dtos/auth.dto";
 import type { IRegisterUserUseCase } from "../../interfaces/auth-use-cases.interface";
+import type { IEmailService } from "../../interfaces/email-service.interface";
+import type { IOtpService } from "../../interfaces/otp-service.interface";
 import type { IPasswordHasher } from "../../interfaces/password-hasher.interface";
-import type { ITokenService } from "../../interfaces/token-service.interface";
-import { issueTokenPair } from "./issue-token-pair";
+import { issueAndSendOtp } from "./issue-and-send-otp";
 
 /**
- * Handles new user registration, password hashing, and token pair issuance.
+ * Handles new user registration, password hashing, and initial OTP dispatch.
  */
 export class RegisterUserUseCase implements IRegisterUserUseCase {
   constructor(
     private readonly userRepository: IUserRepository,
-    private readonly refreshTokenRepository: IRefreshTokenRepository,
+    private readonly otpRepository: IOtpRepository,
     private readonly passwordHasher: IPasswordHasher,
-    private readonly tokenService: ITokenService,
+    private readonly otpService: IOtpService,
+    private readonly emailService: IEmailService,
+    private readonly otpExpiresMinutes: number = 10,
   ) {}
 
-  async execute(dto: RegisterUserDTO): Promise<AuthResultDTO> {
+  async execute(dto: RegisterUserDTO): Promise<RegisterResultDTO> {
     const trimmedName = dto.name.trim();
     if (!trimmedName) {
       throw new BadRequestError("Name is required");
@@ -37,17 +40,20 @@ export class RegisterUserUseCase implements IRegisterUserUseCase {
       name: trimmedName,
       email: email.value,
       password: hashedPassword,
+      isVerified: false,
     });
 
-    const tokens = await issueTokenPair(
-      { userId: user.id, email: user.email },
-      this.tokenService,
-      this.refreshTokenRepository,
+    await issueAndSendOtp(
+      user,
+      this.otpRepository,
+      this.otpService,
+      this.emailService,
+      this.otpExpiresMinutes,
     );
 
     return {
       user: user.toJSON(),
-      ...tokens,
+      requiresVerification: true,
     };
   }
 }

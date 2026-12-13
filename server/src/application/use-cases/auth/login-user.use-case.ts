@@ -1,4 +1,4 @@
-import { UnauthorizedError } from "../../../domain/errors";
+import { ForbiddenError, UnauthorizedError } from "../../../domain/errors";
 import type { IRefreshTokenRepository } from "../../../domain/interfaces/refresh-token-repository.interface";
 import type { IUserRepository } from "../../../domain/interfaces/user-repository.interface";
 import { Email } from "../../../domain/value-objects/email.vo";
@@ -9,7 +9,7 @@ import type { ITokenService } from "../../interfaces/token-service.interface";
 import { issueTokenPair } from "./issue-token-pair";
 
 /**
- * Authenticates a user with email and password and issues a token pair.
+ * Authenticates a verified user with email and password and issues a token pair.
  */
 export class LoginUserUseCase implements ILoginUserUseCase {
   constructor(
@@ -34,6 +34,10 @@ export class LoginUserUseCase implements ILoginUserUseCase {
 
     if (!isPasswordValid) {
       throw new UnauthorizedError("Invalid email or password");
+    }
+
+    if (!user.isVerified) {
+      throw new ForbiddenError("Please verify your email before signing in");
     }
 
     const tokens = await issueTokenPair(

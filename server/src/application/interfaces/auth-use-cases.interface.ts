@@ -1,13 +1,24 @@
 import type {
   AuthResultDTO,
   LoginUserDTO,
+  RegisterResultDTO,
   RegisterUserDTO,
+  ResendOtpDTO,
   TokenPairDTO,
   UserResponseDTO,
+  VerifyOtpDTO,
 } from "../dtos/auth.dto";
 
 export interface IRegisterUserUseCase {
-  execute(dto: RegisterUserDTO): Promise<AuthResultDTO>;
+  execute(dto: RegisterUserDTO): Promise<RegisterResultDTO>;
+}
+
+export interface IVerifyOtpUseCase {
+  execute(dto: VerifyOtpDTO): Promise<AuthResultDTO>;
+}
+
+export interface IResendOtpUseCase {
+  execute(dto: ResendOtpDTO): Promise<void>;
 }
 
 export interface ILoginUserUseCase {
